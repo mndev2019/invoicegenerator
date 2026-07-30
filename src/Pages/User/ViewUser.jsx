@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import axios from "axios";
+import { toast } from "react-toastify";
 import {
     FaUserPlus,
     FaSearch,
@@ -12,71 +14,110 @@ import {
     FaFileInvoiceDollar,
 } from "react-icons/fa";
 import { useNavigate } from "react-router-dom";
+import { Baseurl } from "../../API/Baseurl";
+
 
 function ViewUser() {
     const navigate = useNavigate("");
-    const users = [
-        {
-            id: 1,
-            company: "ABC Pvt Ltd",
-            admin: "Muskan Sharma",
-            email: "muskan@gmail.com",
-            plan: "Business Starter",
-            license: 10,
-            expiry: "15 Jul 2027",
-            status: "Active",
-        },
-        {
-            id: 2,
-            company: "Tech Solutions",
-            admin: "Rahul Singh",
-            email: "rahul@gmail.com",
-            plan: "Business Standard",
-            license: 25,
-            expiry: "21 Aug 2026",
-            status: "Renewal Due",
-        },
-        {
-            id: 3,
-            company: "Sky Digital",
-            admin: "Amit Verma",
-            email: "amit@gmail.com",
-            plan: "Business Plus",
-            license: 15,
-            expiry: "10 Jan 2026",
-            status: "Expired",
-        },
-        {
-            id: 4,
-            company: "Web Studio",
-            admin: "Riya Gupta",
-            email: "riya@gmail.com",
-            plan: "Business Standard",
-            license: 8,
-            expiry: "18 Dec 2026",
-            status: "Active",
-        },
-        {
-            id: 5,
-            company: "Pixel World",
-            admin: "Neha",
-            email: "neha@gmail.com",
-            plan: "Business Starter",
-            license: 5,
-            expiry: "09 Sep 2026",
-            status: "Active",
-        },
-    ];
+    const [users, setUsers] = useState([]);
+    const [loading, setLoading] = useState(true);
 
     const [search, setSearch] = useState("");
+    const [selectedPlan, setSelectedPlan] = useState("All Plans");
+    const [selectedStatus, setSelectedStatus] = useState("All Status");
 
-    const filteredUsers = users.filter(
-        (item) =>
-            item.company.toLowerCase().includes(search.toLowerCase()) ||
-            item.admin.toLowerCase().includes(search.toLowerCase()) ||
-            item.email.toLowerCase().includes(search.toLowerCase())
-    );
+    const filteredUsers = users.filter((user) => {
 
+        const matchesSearch =
+            user.companyName.toLowerCase().includes(search.toLowerCase()) ||
+            user.adminName.toLowerCase().includes(search.toLowerCase()) ||
+            user.email.toLowerCase().includes(search.toLowerCase());
+
+        const matchesPlan =
+            selectedPlan === "All Plans" ||
+            user.plan === selectedPlan;
+
+        const matchesStatus =
+            selectedStatus === "All Status" ||
+            user.status === selectedStatus;
+
+        return matchesSearch && matchesPlan && matchesStatus;
+
+    });
+
+
+    const getUsers = async () => {
+
+        try {
+
+            setLoading(true);
+
+            const response = await axios.get(
+                `${Baseurl}/user`
+            );
+            console.log(response.data);
+            setUsers(response.data.data);
+
+        }
+
+        catch (error) {
+
+            console.log(error);
+
+            toast.error(
+                error.response?.data?.message ||
+                "Failed to load users."
+            );
+
+        }
+
+        finally {
+
+            setLoading(false);
+
+        }
+
+    };
+
+    useEffect(() => {
+
+        getUsers();
+
+    }, []);
+    const deleteUser = async (id) => {
+
+        const confirmDelete = window.confirm(
+            "Are you sure you want to delete this customer?"
+        );
+
+        if (!confirmDelete) return;
+
+        try {
+
+            const response = await axios.delete(
+                `${Baseurl}/user/${id}`
+            );
+
+            if (response.data.success) {
+
+                toast.success(response.data.message);
+
+                getUsers(); // table refresh
+
+            }
+
+        } catch (error) {
+
+            console.log(error);
+
+            toast.error(
+                error.response?.data?.message ||
+                "Something went wrong"
+            );
+
+        }
+
+    };
     return (
         <div className="min-h-screen bg-[#f5f7fb] p-8">
 
@@ -87,7 +128,7 @@ function ViewUser() {
                 <div>
 
                     <h1 className="text-3xl font-bold text-slate-800">
-                        Users
+                        Customer
                     </h1>
 
                     <p className="text-gray-500 mt-1">
@@ -102,7 +143,7 @@ function ViewUser() {
 
                     <FaUserPlus />
 
-                    Add User
+                    Add Customer
 
                 </button>
 
@@ -121,7 +162,7 @@ function ViewUser() {
                             <p className="text-gray-500">Total Users</p>
 
                             <h2 className="text-3xl font-bold mt-2">
-                                245
+                                {users.length}
                             </h2>
 
                         </div>
@@ -141,7 +182,7 @@ function ViewUser() {
                             <p className="text-gray-500">Active</p>
 
                             <h2 className="text-3xl font-bold mt-2">
-                                210
+                                {users.filter(user => user.status === "Active").length}
                             </h2>
 
                         </div>
@@ -161,7 +202,7 @@ function ViewUser() {
                             <p className="text-gray-500">Expired</p>
 
                             <h2 className="text-3xl font-bold mt-2">
-                                20
+                                {users.filter(user => user.status === "Expired").length}
                             </h2>
 
                         </div>
@@ -183,7 +224,7 @@ function ViewUser() {
                             </p>
 
                             <h2 className="text-3xl font-bold mt-2">
-                                15
+                                {users.filter(user => user.status === "Renewal Due").length}
                             </h2>
 
                         </div>
@@ -216,7 +257,10 @@ function ViewUser() {
 
                     </div>
 
-                    <select className="border rounded-xl px-4 outline-none">
+                    <select
+                        onChange={(e) => setSelectedPlan(e.target.value)}
+
+                        className="border rounded-xl px-4 outline-none">
 
                         <option>All Plans</option>
 
@@ -228,7 +272,9 @@ function ViewUser() {
 
                     </select>
 
-                    <select className="border rounded-xl px-4 outline-none">
+                    <select
+                        onChange={(e) => setSelectedStatus(e.target.value)}
+                        className="border rounded-xl px-4 outline-none">
 
                         <option>All Status</option>
 
@@ -268,7 +314,7 @@ function ViewUser() {
 
                                 <th className="text-center">License</th>
 
-                                <th className="text-center">Expiry</th>
+                                <th className="text-center">Duration</th>
 
                                 <th className="text-center">Status</th>
 
@@ -287,9 +333,9 @@ function ViewUser() {
                                 >
                                     <td className="py-4 px-4">{index + 1}</td>
 
-                                    <td className="font-semibold">{item.company}</td>
+                                    <td className="font-semibold">{item.companyName}</td>
 
-                                    <td>{item.admin}</td>
+                                    <td>{item.adminName}</td>
 
                                     <td>{item.email}</td>
 
@@ -297,7 +343,7 @@ function ViewUser() {
 
                                     <td className="text-center">{item.license}</td>
 
-                                    <td className="text-center">{item.expiry}</td>
+                                    <td className="text-center">{item.duration}</td>
                                     <td className="text-center">
                                         <span
                                             className={`px-3 py-1 rounded-full text-xs font-semibold ${item.status === "Active"
@@ -324,6 +370,13 @@ function ViewUser() {
 
                                             {/* Edit */}
                                             <button
+                                                onClick={() =>
+                                                    navigate("/add-user", {
+                                                        state: {
+                                                            editData: item,
+                                                        },
+                                                    })
+                                                }
                                                 title="Edit"
                                                 className="h-9 w-9 rounded-lg bg-green-100 text-green-600 hover:bg-green-600 hover:text-white duration-300 flex items-center justify-center"
                                             >
@@ -360,6 +413,7 @@ function ViewUser() {
                                             {/* Delete */}
                                             <button
                                                 title="Delete"
+                                                onClick={() => deleteUser(item._id)}
                                                 className="h-9 w-9 rounded-lg bg-red-100 text-red-600 hover:bg-red-600 hover:text-white duration-300 flex items-center justify-center"
                                             >
                                                 <FaTrash />

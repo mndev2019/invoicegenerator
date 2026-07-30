@@ -21,7 +21,7 @@ const Sidebar = ({ closeSidebar }) => {
       icon: <FaHome />,
     },
     {
-      name: "Users",
+      name: "Customer",
       path: "/users",
       icon: <FaUsers />,
     },
@@ -30,11 +30,11 @@ const Sidebar = ({ closeSidebar }) => {
       path: "/invoice-history",
       icon: <FaFileInvoiceDollar />,
     },
-    // {
-    //   name: "Renewals",
-    //   path: "/renewals",
-    //   icon: <FaSyncAlt />,
-    // },
+    {
+      name: "Renewals",
+      path: "/renewals-history",
+      icon: <FaSyncAlt />,
+    },
     // {
     //   name: "Payments",
     //   path: "/payments",

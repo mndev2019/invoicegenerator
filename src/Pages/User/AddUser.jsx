@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import {
     FaUserPlus,
     FaBuilding,
@@ -11,21 +11,26 @@ import {
     FaPercent,
     FaUndo,
 } from "react-icons/fa";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { toast } from "react-toastify";
+import axios from "axios";
+import { Baseurl } from "../../API/Baseurl";
 
 function AddUser() {
     const navigate = useNavigate("");
+    const location = useLocation();
+    const editData = location.state?.editData;
+    const [loading, setLoading] = useState(false);
     const [form, setForm] = useState({
-        company: "",
-        admin: "",
+        companyName: "",
+        adminName: "",
         email: "",
         phone: "",
         address: "",
-        gstNo: "",
+        gstNumber: "",
 
         plan: "Business Starter",
-        licenses: 1,
+        license: 1,
         duration: "1 Year",
     });
 
@@ -38,18 +43,74 @@ function AddUser() {
 
 
 
-    const handleSubmit = (e) => {
+    const handleSubmit = async (e) => {
+
         e.preventDefault();
 
-        console.log(form);
+        try {
 
-        toast.success("Customer Created Successfully");
+            setLoading(true);
+
+            let response;
+
+            if (editData) {
+
+                // Update User
+                response = await axios.put(
+
+                    `${Baseurl}/user/${editData._id}`,
+
+                    form
+
+                );
+
+            } else {
+
+                // Create User
+                response = await axios.post(
+
+                    `${Baseurl}/user`,
+
+                    form
+
+                );
+
+            }
+
+            toast.success(response.data.message);
+
+            resetForm();
+
+            navigate("/users");
+
+        }
+
+        catch (error) {
+
+            console.log(error);
+
+            toast.error(
+
+                error.response?.data?.message ||
+
+                "Something went wrong"
+
+            );
+
+        }
+
+        finally {
+
+            setLoading(false);
+
+        }
+
     };
 
     const resetForm = () => {
         setForm({
-            company: "",
-            admin: "",
+            companyName: "",
+            adminName: "",
             email: "",
             phone: "",
             address: "",
@@ -60,6 +121,36 @@ function AddUser() {
             duration: "1 Year",
         });
     };
+
+    useEffect(() => {
+
+        if (editData) {
+
+            setForm({
+
+                companyName: editData.companyName || "",
+
+                adminName: editData.adminName || "",
+
+                email: editData.email || "",
+
+                phone: editData.phone || "",
+
+                address: editData.address || "",
+
+                gstNumber: editData.gstNumber || "",
+
+                plan: editData.plan || "Business Starter",
+
+                license: editData.license || 1,
+
+                duration: editData.duration || "1 Year",
+
+            });
+
+        }
+
+    }, [editData]);
 
     return (
         <div className="min-h-screen bg-slate-100 p-8">
@@ -73,7 +164,7 @@ function AddUser() {
                     <div>
 
                         <h1 className="text-3xl font-bold text-slate-800">
-                            Add New User
+                            {editData ? "Edit Customer" : "Add New Customer"}
                         </h1>
 
                         <p className="text-gray-500 mt-1">
@@ -83,11 +174,11 @@ function AddUser() {
                     </div>
 
                     <button
-                        onClick={()=> navigate('/users')}
+                        onClick={() => navigate('/users')}
                         className="flex items-center gap-2 px-6 py-3 rounded-xl text-white bg-gradient-to-r from-indigo-600 to-cyan-500 shadow-lg hover:scale-105 duration-300"
                     >
                         <FaUserPlus />
-                       View User
+                        View Customer
                     </button>
 
                 </div>
@@ -121,8 +212,8 @@ function AddUser() {
                                             <FaBuilding className="absolute top-4 left-4 text-indigo-500" />
 
                                             <input
-                                                name="company"
-                                                value={form.company}
+                                                name="companyName"
+                                                value={form.companyName}
                                                 onChange={handleChange}
                                                 className="w-full border rounded-xl pl-11 pr-4 py-3 outline-none focus:border-indigo-500"
                                                 placeholder="Company Name"
@@ -143,8 +234,8 @@ function AddUser() {
                                             <FaUser className="absolute top-4 left-4 text-indigo-500" />
 
                                             <input
-                                                name="admin"
-                                                value={form.admin}
+                                                name="adminName"
+                                                value={form.adminName}
                                                 onChange={handleChange}
                                                 className="w-full border rounded-xl pl-11 pr-4 py-3 outline-none focus:border-indigo-500"
                                                 placeholder="Admin Name"
@@ -210,8 +301,8 @@ function AddUser() {
                                             <FaHashtag className="absolute top-4 left-4 text-indigo-500" />
 
                                             <input
-                                                name="gstNo"
-                                                value={form.gstNo}
+                                                name="gstNumber"
+                                                value={form.gstNumber}
                                                 onChange={handleChange}
                                                 className="w-full border rounded-xl pl-11 pr-4 py-3 outline-none focus:border-indigo-500"
                                                 placeholder="GST Number"
@@ -294,8 +385,8 @@ function AddUser() {
                                         <input
                                             type="number"
                                             min="1"
-                                            name="licenses"
-                                            value={form.licenses}
+                                            name="license"
+                                            value={form.license}
                                             onChange={handleChange}
                                             className="w-full border rounded-xl px-4 py-3 outline-none focus:border-indigo-500"
                                         />
@@ -333,10 +424,19 @@ function AddUser() {
 
                                         <button
                                             type="submit"
-                                            className="flex items-center gap-2 px-6 py-3 rounded-xl text-white bg-gradient-to-r from-indigo-600 to-cyan-500 shadow-lg hover:scale-105 duration-300"
+                                            disabled={loading}
+                                            className="flex items-center gap-2 px-6 py-3 rounded-xl text-white bg-gradient-to-r from-indigo-600 to-cyan-500 shadow-lg hover:scale-105 duration-300 disabled:opacity-50"
                                         >
-                                            <FaUserPlus className="inline mr-2" />
-                                            Create Customer
+                                            <FaUserPlus />
+
+                                            {loading
+                                                ? editData
+                                                    ? "Updating..."
+                                                    : "Creating..."
+                                                : editData
+                                                    ? "Update Customer"
+                                                    : "Create Customer"}
+
                                         </button>
 
                                     </div>

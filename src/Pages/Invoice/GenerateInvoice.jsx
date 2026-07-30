@@ -11,14 +11,26 @@ import {
     FaHashtag,
     FaMapMarkerAlt,
     FaUniversity,
+    FaDownload,
 } from "react-icons/fa";
 import { useLocation } from "react-router-dom";
+import axios from "axios";
+import { toast } from "react-toastify";
+import { Baseurl } from "../../API/Baseurl";
+import { useRef } from "react";
+import { useReactToPrint } from "react-to-print";
+import { toPng } from "html-to-image";
+import jsPDF from "jspdf";
+import InvoiceTemplate from "../Invoice/InvoiceTemplate";
+
 
 function GenerateInvoice() {
-
+    const [downloading, setDownloading] = useState(false);
+    const invoiceRef = useRef(null);
     const location = useLocation();
 
     const customer = location.state || {};
+    const [generatedInvoiceNo, setGeneratedInvoiceNo] = useState("");
     const [company, setCompany] = useState({
         companyName: "",
         email: "",
@@ -35,49 +47,38 @@ function GenerateInvoice() {
         upi: "",
     });
 
-    useEffect(() => {
+    const getCompanySettings = async () => {
 
-        const settings = JSON.parse(
-            localStorage.getItem("companySettings")
-        );
+        try {
 
-        if (settings) {
+            const response = await axios.get(`${Baseurl}/settings`);
 
-            setCompany(settings);
+            if (response.data.success) {
+
+                setCompany(response.data.data);
+
+            }
+
+        } catch (error) {
+
+            console.log(error);
 
         }
+
+    };
+    useEffect(() => {
+
+        getCompanySettings();
 
     }, []);
 
     const [invoice, setInvoice] = useState({
-
-        invoiceNo: "",
-
         invoiceDate: new Date().toISOString().split("T")[0],
-
-        duration: "1 Year",
-
+        duration: customer?.duration || "1 Year",
         price: 160,
-
         gst: 18,
-
         discount: 0,
-
     });
-
-    useEffect(() => {
-
-        setInvoice((prev) => ({
-
-            ...prev,
-
-            invoiceNo:
-                `${company.invoicePrefix}${company.nextInvoice}`,
-
-        }));
-
-    }, [company]);
-
     const handleChange = (e) => {
         setInvoice({
             ...invoice,
@@ -100,10 +101,11 @@ function GenerateInvoice() {
             subtotal,
             gstAmount,
             grandTotal,
+            discount: Number(invoice.discount),
         };
 
     }, [invoice, customer]);
-    if (!customer.company) {
+    if (!customer.companyName) {
         return (
             <div className="flex items-center justify-center min-h-screen">
                 <h2 className="text-2xl font-semibold text-red-500">
@@ -112,6 +114,117 @@ function GenerateInvoice() {
             </div>
         );
     }
+
+
+    const handleGenerateInvoice = async () => {
+
+        try {
+
+            const invoiceData = {
+                userId: customer._id,
+                invoiceDate: invoice.invoiceDate,
+                duration: invoice.duration,
+                pricePerLicense: Number(invoice.price),
+                gst: Number(invoice.gst),
+                discount: Number(invoice.discount),
+                subtotal: totals.subtotal,
+                gstAmount: totals.gstAmount,
+                grandTotal: totals.grandTotal,
+            };
+
+            const response = await axios.post(
+
+                `${Baseurl}/invoices`,
+
+                invoiceData
+
+            );
+
+
+            const invoiceNo = response.data.data.invoiceNo;
+
+            // Save generated invoice number
+            setGeneratedInvoiceNo(invoiceNo);
+
+            toast.success(response.data.message);
+
+            console.log(response.data);
+
+
+        }
+
+        catch (error) {
+
+            console.log(error);
+
+            toast.error(
+
+                error.response?.data?.message ||
+
+                "Failed to generate invoice."
+
+            );
+
+        }
+
+    };
+
+    const handlePrint = useReactToPrint({
+
+        contentRef: invoiceRef,
+
+        documentTitle: invoice.invoiceNo,
+
+    });
+
+    const handleDownloadPDF = async () => {
+        if (!invoiceRef.current) return;
+        setDownloading(true);
+        try {
+            const dataUrl = await toPng(invoiceRef.current, {
+                cacheBust: true,
+                pixelRatio: 3,
+                backgroundColor: "#fff",
+                canvasWidth: invoiceRef.current.scrollWidth,
+                canvasHeight: invoiceRef.current.scrollHeight,
+                width: invoiceRef.current.scrollWidth,
+                height: invoiceRef.current.scrollHeight,
+                style: {
+                    margin: "0",
+                    padding: "0",
+                },
+            });
+
+            const pdf = new jsPDF("p", "mm", "a4");
+
+            const pageWidth = 210;
+            const pageHeight = 297;
+
+            const imgWidth = pageWidth;
+            const imgHeight =
+                (invoiceRef.current.scrollHeight * imgWidth) /
+                invoiceRef.current.scrollWidth;
+
+            let heightLeft = imgHeight;
+            let position = 0;
+
+            pdf.addImage(dataUrl, "PNG", 0, position, imgWidth, imgHeight);
+
+            heightLeft -= pageHeight;
+
+            while (heightLeft > 0) {
+                position = heightLeft - imgHeight;
+                pdf.addPage();
+                pdf.addImage(dataUrl, "PNG", 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+            }
+
+            // pdf.save(`${invoice.invoiceNo}.pdf`);
+            pdf.save(`${generatedInvoiceNo || "Invoice"}.pdf`);
+        } catch (err) {
+            console.log(err);
+        }
+    };
 
     return (
 
@@ -135,7 +248,7 @@ function GenerateInvoice() {
 
                     </div>
 
-                    <div className="bg-indigo-600 text-white px-5 py-3 rounded-xl flex items-center gap-2">
+                    <div onClick={handleGenerateInvoice} className="bg-indigo-600 text-white px-5 py-3 rounded-xl flex items-center gap-2 cursor-pointer">
 
                         <FaFileInvoiceDollar />
 
@@ -262,7 +375,7 @@ function GenerateInvoice() {
 
                                     <input
                                         type="text"
-                                        value={company.gst}
+                                        value={company.gstNumber}
                                         readOnly
                                         className="w-full border rounded-xl px-4 py-3 bg-slate-50"
                                     />
@@ -321,7 +434,7 @@ function GenerateInvoice() {
                                         <FaBuilding className="absolute left-4 top-4 text-indigo-600" />
 
                                         <input
-                                            value={customer.company}
+                                            value={customer.companyName}
                                             readOnly
                                             className="w-full border rounded-xl pl-11 py-3 bg-slate-50"
                                         />
@@ -339,7 +452,7 @@ function GenerateInvoice() {
                                     </label>
 
                                     <input
-                                        value={customer.admin}
+                                        value={customer.adminName}
                                         readOnly
                                         className="w-full border rounded-xl px-4 py-3 bg-slate-50"
                                     />
@@ -399,7 +512,7 @@ function GenerateInvoice() {
                                     </label>
 
                                     <input
-                                        value={customer.gst}
+                                        value={customer.gstNumber}
                                         readOnly
                                         className="w-full border rounded-xl px-4 py-3 bg-slate-50"
                                     />
@@ -440,31 +553,6 @@ function GenerateInvoice() {
                             </h2>
 
                             <div className="grid md:grid-cols-2 gap-5">
-
-                                {/* Invoice Number */}
-
-                                <div>
-
-                                    <label className="font-medium block mb-2">
-                                        Invoice Number
-                                    </label>
-
-                                    <div className="relative">
-
-                                        <FaHashtag className="absolute left-4 top-4 text-indigo-600" />
-
-                                        <input
-                                            type="text"
-                                            name="invoiceNo"
-                                            value={invoice.invoiceNo}
-                                            onChange={handleChange}
-                                            className="w-full border rounded-xl pl-11 py-3 outline-none focus:border-indigo-500"
-                                        />
-
-                                    </div>
-
-                                </div>
-
                                 {/* Invoice Date */}
 
                                 <div>
@@ -652,155 +740,9 @@ function GenerateInvoice() {
                                     </span>
 
                                 </div>
-                                <div className="mt-8">
 
-                                    <h3 className="text-lg font-bold mb-4">
-                                        Invoice Preview
-                                    </h3>
 
-                                    <div className="border-2 border-dashed border-slate-300 rounded-2xl p-6 bg-slate-50">
 
-                                        <div className="flex justify-between items-center border-b pb-4 mb-4">
-
-                                            <div>
-
-                                                <h2 className="text-2xl font-bold text-indigo-600">
-                                                    GOOGLE WORKSPACE
-                                                </h2>
-
-                                                <p className="text-gray-500">
-                                                    Invoice Generator
-                                                </p>
-
-                                            </div>
-
-                                            <div className="text-right">
-
-                                                <h3 className="font-bold text-xl">
-                                                    INVOICE
-                                                </h3>
-
-                                                <p>
-                                                    #{invoice.invoiceNo}
-                                                </p>
-
-                                                <p>
-                                                    {invoice.invoiceDate}
-                                                </p>
-
-                                            </div>
-
-                                        </div>
-
-                                        <div className="space-y-2">
-
-                                            <div className="flex justify-between">
-
-                                                <span>Customer</span>
-
-                                                <span className="font-semibold">
-                                                    {customer.company}
-                                                </span>
-
-                                            </div>
-
-                                            <div className="flex justify-between">
-
-                                                <span>Plan</span>
-
-                                                <span>
-                                                    {customer.plan}
-                                                </span>
-
-                                            </div>
-
-                                            <div className="flex justify-between">
-
-                                                <span>Duration</span>
-
-                                                <span>
-                                                    {invoice.duration}
-                                                </span>
-
-                                            </div>
-
-                                            <div className="flex justify-between">
-
-                                                <span>Licenses</span>
-
-                                                <span>
-                                                    {customer.license}
-                                                </span>
-
-                                            </div>
-
-                                            <div className="flex justify-between">
-
-                                                <span>Subtotal</span>
-
-                                                <span>
-                                                    ₹ {totals.subtotal.toLocaleString()}
-                                                </span>
-
-                                            </div>
-
-                                            <div className="flex justify-between">
-
-                                                <span>GST</span>
-
-                                                <span>
-                                                    ₹ {totals.gstAmount.toLocaleString()}
-                                                </span>
-
-                                            </div>
-
-                                            <div className="flex justify-between">
-
-                                                <span>Discount</span>
-
-                                                <span>
-                                                    ₹ {Number(invoice.discount).toLocaleString()}
-                                                </span>
-
-                                            </div>
-
-                                            <hr />
-
-                                            <div className="flex justify-between text-xl font-bold">
-
-                                                <span>Total</span>
-
-                                                <span className="text-indigo-600">
-                                                    ₹ {totals.grandTotal.toLocaleString()}
-                                                </span>
-
-                                            </div>
-
-                                        </div>
-
-                                    </div>
-
-                                </div>
-
-                                {/* Buttons */}
-
-                                <div className="mt-8 flex gap-4">
-
-                                    <button
-                                        className="flex-1 bg-gradient-to-r from-indigo-600 to-cyan-500 text-white py-3 rounded-xl font-semibold hover:scale-105 duration-300"
-                                        onClick={() => window.print()}
-                                    >
-                                        🖨 Print Invoice
-                                    </button>
-
-                                    <button
-                                        className="flex-1 bg-green-600 text-white py-3 rounded-xl font-semibold hover:bg-green-700 duration-300"
-                                        onClick={() => alert("PDF Generate Function Later")}
-                                    >
-                                        📄 Download PDF
-                                    </button>
-
-                                </div>
 
                             </div>
 
@@ -811,6 +753,52 @@ function GenerateInvoice() {
                 </div>
 
             </div>
+            {/* Invoice Preview */}
+
+            <div className="mt-10">
+
+                <h2 className="text-2xl font-bold mb-6">
+                    Invoice Preview
+                </h2>
+
+                <div className="flex justify-center bg-white w-full">
+                    <InvoiceTemplate
+                        ref={invoiceRef}
+                        company={company}
+                        customer={customer}
+                        invoice={invoice}
+                        totals={totals}
+                        generatedInvoiceNo={generatedInvoiceNo}
+                    />
+                </div>
+                <div className="flex justify-center gap-4 mt-8">
+
+                    <button
+                        onClick={handlePrint}
+                        className="bg-[#173A8F] text-white px-8 py-3 rounded-lg"
+                    >
+                        Print Invoice
+                    </button>
+
+                    <button
+                        disabled={downloading || !generatedInvoiceNo}
+                        onClick={handleDownloadPDF}
+                        className={`px-5 py-2 rounded-xl flex items-center gap-2
+        ${downloading || !generatedInvoiceNo
+                                ? "bg-gray-400 cursor-not-allowed"
+                                : "bg-blue-600 hover:bg-blue-700"
+                            } text-white`}
+                    >
+                        <FaDownload />
+
+                        {downloading ? "Downloading..." : "Download PDF"}
+                    </button>
+
+                </div>
+
+            </div>
+
+
 
         </div>
 

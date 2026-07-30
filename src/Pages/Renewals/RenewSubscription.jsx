@@ -9,34 +9,70 @@ import {
     FaCalendarAlt,
     FaLayerGroup,
 } from "react-icons/fa";
-import { useLocation } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import axios from "axios";
+import { Baseurl } from "../../API/Baseurl";
+import { toast } from "react-toastify";
+
 
 function RenewSubscription() {
 
     const location = useLocation();
-
+    const navigate = useNavigate();
     const customer = location.state || {};
-
+    const [loading, setLoading] = useState(false);
     const [renew, setRenew] = useState({
         newPlan: customer.plan || "Business Starter",
-        licenses: customer.license || 1,
-        duration: "1 Year",
+        newLicense: customer.license || 1,
+        duration: customer.duration || "1 Year",
         price: 160,
         gst: 18,
         discount: 0,
+        paymentStatus: "Paid",
+        remarks: "",
     });
+    const calculateExpiryDate = () => {
 
-    const handleChange = (e) => {
-        setRenew({
-            ...renew,
-            [e.target.name]: e.target.value,
-        });
+        const expiry = customer.expiryDate
+            ? new Date(customer.expiryDate)
+            : new Date();
+
+        switch (renew.duration) {
+
+            case "1 Month":
+                expiry.setMonth(expiry.getMonth() + 1);
+                break;
+
+            case "3 Months":
+                expiry.setMonth(expiry.getMonth() + 3);
+                break;
+
+            case "6 Months":
+                expiry.setMonth(expiry.getMonth() + 6);
+                break;
+
+            case "1 Year":
+                expiry.setFullYear(expiry.getFullYear() + 1);
+                break;
+
+            case "2 Years":
+                expiry.setFullYear(expiry.getFullYear() + 2);
+                break;
+
+            case "3 Years":
+                expiry.setFullYear(expiry.getFullYear() + 3);
+                break;
+
+            default:
+                break;
+        }
+
+        return expiry;
     };
-
     const billing = useMemo(() => {
 
         const subtotal =
-            Number(renew.licenses) * Number(renew.price);
+            Number(renew.newLicense) * Number(renew.price);
 
         const gstAmount =
             subtotal * Number(renew.gst) / 100;
@@ -52,7 +88,79 @@ function RenewSubscription() {
 
     }, [renew]);
 
-    if (!customer.company) {
+
+    const handleChange = (e) => {
+        setRenew({
+            ...renew,
+            [e.target.name]: e.target.value,
+        });
+    };
+
+
+
+    const handleRenew = async () => {
+
+        try {
+
+            setLoading(true);
+
+            const payload = {
+
+                userId: customer._id,
+
+                duration: renew.duration,
+
+                newPlan: renew.newPlan,
+
+                newLicense: Number(renew.newLicense),
+
+                amount: Number(billing.total),
+
+                paymentStatus: renew.paymentStatus,
+
+                remarks: renew.remarks,
+
+                newExpiryDate: calculateExpiryDate(),
+
+            };
+
+            const response = await axios.post(
+
+                `${Baseurl}/renewals`,
+
+                payload
+
+            );
+
+            toast.success(response.data.message);
+
+            // navigate("/renewal-history");
+
+        }
+
+        catch (error) {
+
+            console.log(error);
+
+            toast.error(
+
+                error.response?.data?.message ||
+
+                "Something went wrong"
+
+            );
+
+        }
+
+        finally {
+
+            setLoading(false);
+
+        }
+
+    };
+
+    if (!customer.companyName) {
         return (
             <div className="min-h-screen flex items-center justify-center">
                 <h2 className="text-2xl font-bold text-red-500">
@@ -121,7 +229,7 @@ function RenewSubscription() {
                                         <FaBuilding className="absolute left-4 top-4 text-indigo-600" />
 
                                         <input
-                                            value={customer.company}
+                                            value={customer.companyName}
                                             readOnly
                                             className="w-full border rounded-xl pl-11 py-3 bg-slate-50"
                                         />
@@ -141,7 +249,7 @@ function RenewSubscription() {
                                         <FaUser className="absolute left-4 top-4 text-indigo-600" />
 
                                         <input
-                                            value={customer.admin}
+                                            value={customer.adminName}
                                             readOnly
                                             className="w-full border rounded-xl pl-11 py-3 bg-slate-50"
                                         />
@@ -249,7 +357,11 @@ function RenewSubscription() {
                                         <FaCalendarAlt className="absolute left-4 top-4 text-indigo-600" />
 
                                         <input
-                                            value={customer.expiry}
+                                            value={
+                                                customer.expiryDate
+                                                    ? new Date(customer.expiryDate).toLocaleDateString()
+                                                    : "-"
+                                            }
                                             readOnly
                                             className="w-full border rounded-xl pl-11 py-3 bg-slate-50"
                                         />
@@ -308,8 +420,7 @@ function RenewSubscription() {
                                         <option>Business Starter</option>
                                         <option>Business Standard</option>
                                         <option>Business Plus</option>
-                                        <option>Enterprise Standard</option>
-                                        <option>Enterprise Plus</option>
+                                     
                                     </select>
 
                                 </div>
@@ -325,8 +436,8 @@ function RenewSubscription() {
                                     <input
                                         type="number"
                                         min="1"
-                                        name="licenses"
-                                        value={renew.licenses}
+                                        name="newLicense"
+                                        value={renew.newLicense}
                                         onChange={handleChange}
                                         className="w-full border rounded-xl px-4 py-3 outline-none focus:border-indigo-500"
                                     />
@@ -415,6 +526,36 @@ function RenewSubscription() {
                                     />
 
                                 </div>
+                                <div>
+                                    <label className="block mb-2 font-medium">
+                                        Payment Status
+                                    </label>
+
+                                    <select
+                                        name="paymentStatus"
+                                        value={renew.paymentStatus}
+                                        onChange={handleChange}
+                                        className="w-full border rounded-xl px-4 py-3"
+                                    >
+                                        <option value="Paid">Paid</option>
+                                        <option value="Pending">Pending</option>
+                                    </select>
+                                </div>
+                                <div className="md:col-span-2">
+
+                                    <label className="block mb-2 font-medium">
+                                        Remarks
+                                    </label>
+
+                                    <textarea
+                                        rows={3}
+                                        name="remarks"
+                                        value={renew.remarks}
+                                        onChange={handleChange}
+                                        className="w-full border rounded-xl px-4 py-3"
+                                    />
+
+                                </div>
 
                             </div>
 
@@ -443,7 +584,7 @@ function RenewSubscription() {
                                 <div className="flex justify-between">
                                     <span>Licenses</span>
                                     <span className="font-semibold">
-                                        {renew.licenses}
+                                        {renew.newLicense}
                                     </span>
                                 </div>
 
@@ -511,7 +652,7 @@ function RenewSubscription() {
                                     <div className="flex justify-between">
                                         <span>Company</span>
                                         <span className="font-semibold">
-                                            {customer.company}
+                                            {customer.companyName}
                                         </span>
                                     </div>
 
@@ -536,7 +677,7 @@ function RenewSubscription() {
 
                                     <div className="flex justify-between">
                                         <span>New Licenses</span>
-                                        <span>{renew.licenses}</span>
+                                        <span>{renew.newLicense}</span>
                                     </div>
 
                                     <div className="flex justify-between">
@@ -554,9 +695,16 @@ function RenewSubscription() {
 
                                 <button
                                     className="w-full bg-gradient-to-r from-orange-500 to-red-500 text-white py-3 rounded-xl font-semibold hover:scale-105 duration-300"
-                                    onClick={() => alert("Subscription Renewed Successfully")}
+                                    onClick={handleRenew}
+                                    disabled={loading}
                                 >
-                                    🔄 Renew Subscription
+                                    {
+                                        loading
+                                            ?
+                                            "Renewing..."
+                                            :
+                                            "🔄 Renew Subscription"
+                                    }
                                 </button>
 
                                 {/* <button

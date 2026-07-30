@@ -10,63 +10,118 @@ import {
     FaPrint,
     FaTrash,
 } from "react-icons/fa";
+import axios from "axios";
+import { useEffect } from "react";
+import { toast } from "react-toastify";
+import { Baseurl } from "../../API/Baseurl";
+import { useNavigate } from "react-router-dom";
 
 function InvoiceHistory() {
-    const invoices = [
-        {
-            id: 1,
-            invoiceNo: "INV-1001",
-            company: "ABC Pvt Ltd",
-            plan: "Business Starter",
-            amount: 1888,
-            date: "15 Jul 2026",
-            status: "Paid",
-        },
-        {
-            id: 2,
-            invoiceNo: "INV-1002",
-            company: "Tech Solutions",
-            plan: "Business Standard",
-            amount: 4520,
-            date: "18 Jul 2026",
-            status: "Pending",
-        },
-        {
-            id: 3,
-            invoiceNo: "INV-1003",
-            company: "Sky Digital",
-            plan: "Business Plus",
-            amount: 9320,
-            date: "22 Jul 2026",
-            status: "Paid",
-        },
-        {
-            id: 4,
-            invoiceNo: "INV-1004",
-            company: "Web Studio",
-            plan: "Business Starter",
-            amount: 1350,
-            date: "28 Jul 2026",
-            status: "Cancelled",
-        },
-        {
-            id: 5,
-            invoiceNo: "INV-1005",
-            company: "Pixel World",
-            plan: "Business Standard",
-            amount: 6450,
-            date: "30 Jul 2026",
-            status: "Paid",
-        },
-    ];
+    const navigate = useNavigate();
+    const [invoices, setInvoices] = useState([]);
+    const [loading, setLoading] = useState(true);
 
     const [search, setSearch] = useState("");
+    const [status, setStatus] = useState("All Status");
+    const filteredInvoices = invoices.filter((item) => {
 
-    const filteredInvoices = invoices.filter(
-        (item) =>
-            item.company.toLowerCase().includes(search.toLowerCase()) ||
-            item.invoiceNo.toLowerCase().includes(search.toLowerCase())
-    );
+        const matchesSearch =
+            item.invoiceNo
+                ?.toLowerCase()
+                .includes(search.toLowerCase()) ||
+
+            item.userId?.companyName
+                ?.toLowerCase()
+                .includes(search.toLowerCase());
+
+        const matchesStatus =
+            status === "All Status" ||
+            item.status === status;
+
+        return matchesSearch && matchesStatus;
+
+    });
+
+    const getInvoices = async () => {
+
+        try {
+
+            setLoading(true);
+
+            const response = await axios.get(
+                `${Baseurl}/invoices`
+            );
+
+            setInvoices(response.data.data);
+
+        }
+
+        catch (error) {
+
+            console.log(error);
+
+            toast.error(
+                error.response?.data?.message ||
+                "Failed to load invoices."
+            );
+
+        }
+
+        finally {
+
+            setLoading(false);
+
+        }
+
+    };
+
+    useEffect(() => {
+
+        getInvoices();
+
+    }, []);
+
+
+
+    const handleDelete = async (id) => {
+
+        const confirmDelete = window.confirm(
+
+            "Are you sure you want to delete this invoice?"
+
+        );
+
+        if (!confirmDelete) return;
+
+        try {
+
+            const res = await axios.delete(
+
+                `${Baseurl}/invoices/${id}`
+
+            );
+
+            toast.success(res.data.message);
+
+            getInvoices();
+
+        }
+
+        catch (error) {
+
+            console.log(error);
+
+            toast.error(
+
+                error.response?.data?.message ||
+
+                "Something went wrong."
+
+            );
+
+        }
+
+    };
 
     return (
         <div className="min-h-screen bg-[#f5f7fb] p-8">
@@ -112,7 +167,7 @@ function InvoiceHistory() {
                             </p>
 
                             <h2 className="text-3xl font-bold mt-2">
-                                125
+                                {invoices.length}
                             </h2>
 
                         </div>
@@ -134,7 +189,7 @@ function InvoiceHistory() {
                             </p>
 
                             <h2 className="text-3xl font-bold mt-2">
-                                100
+                                {invoices.filter(invoice => invoice.status === "Paid").length}
                             </h2>
 
                         </div>
@@ -156,7 +211,7 @@ function InvoiceHistory() {
                             </p>
 
                             <h2 className="text-3xl font-bold mt-2">
-                                20
+                                {invoices.filter(invoice => invoice.status === "Pending").length}
                             </h2>
 
                         </div>
@@ -174,11 +229,11 @@ function InvoiceHistory() {
                         <div>
 
                             <p className="text-gray-500">
-                                Revenue
+                                Cancelled
                             </p>
 
                             <h2 className="text-3xl font-bold mt-2">
-                                ₹5.4L
+                                {invoices.filter(invoice => invoice.status === "Cancelled").length}
                             </h2>
 
                         </div>
@@ -211,7 +266,10 @@ function InvoiceHistory() {
 
                     </div>
 
-                    <select className="border rounded-xl px-4 outline-none">
+                    <select
+                        value={status}
+                        onChange={(e) => setStatus(e.target.value)}
+                        className="border rounded-xl px-4 outline-none">
 
                         <option>All Status</option>
 
@@ -226,6 +284,17 @@ function InvoiceHistory() {
                 </div>
 
             </div>
+            {
+                loading && (
+
+                    <div className="text-center py-10">
+
+                        Loading Invoices...
+
+                    </div>
+
+                )
+            }
             {/* Invoice Table */}
 
             <div className="bg-white rounded-3xl shadow-lg overflow-hidden">
@@ -250,7 +319,7 @@ function InvoiceHistory() {
 
                                 <th className="text-center">Date</th>
 
-                                <th className="text-center">Status</th>
+                                {/* <th className="text-center">Status</th> */}
 
                                 <th className="text-center">Actions</th>
 
@@ -276,7 +345,7 @@ function InvoiceHistory() {
                                     </td>
 
                                     <td className="font-semibold">
-                                        {item.company}
+                                        {item.userId?.companyName}
                                     </td>
 
                                     <td>
@@ -284,27 +353,27 @@ function InvoiceHistory() {
                                     </td>
 
                                     <td className="text-center font-semibold text-green-600">
-                                        ₹ {item.amount.toLocaleString()}
+                                        ₹ {item.grandTotal.toLocaleString()}
                                     </td>
 
                                     <td className="text-center">
-                                        {item.date}
+                                        {new Date(item.invoiceDate).toLocaleDateString("en-GB")}
                                     </td>
 
-                                    <td className="text-center">
+                                    {/* <td className="text-center">
 
                                         <span
                                             className={`px-3 py-1 rounded-full text-xs font-semibold ${item.status === "Paid"
-                                                    ? "bg-green-100 text-green-700"
-                                                    : item.status === "Pending"
-                                                        ? "bg-yellow-100 text-yellow-700"
-                                                        : "bg-red-100 text-red-700"
+                                                ? "bg-green-100 text-green-700"
+                                                : item.status === "Pending"
+                                                    ? "bg-yellow-100 text-yellow-700"
+                                                    : "bg-red-100 text-red-700"
                                                 }`}
                                         >
                                             {item.status}
                                         </span>
 
-                                    </td>
+                                    </td> */}
 
                                     <td>
 
@@ -314,6 +383,9 @@ function InvoiceHistory() {
 
                                             <button
                                                 title="View Invoice"
+                                                onClick={() =>
+                                                    navigate(`/view-invoice/${item._id}`)
+                                                }
                                                 className="h-9 w-9 rounded-lg bg-blue-100 text-blue-600 hover:bg-blue-600 hover:text-white duration-300 flex items-center justify-center"
                                             >
                                                 <FaEye />
@@ -321,25 +393,32 @@ function InvoiceHistory() {
 
                                             {/* Download */}
 
-                                            <button
+                                            {/* <button
                                                 title="Download PDF"
+                                                onClick={() =>
+                                                    navigate(`/view-invoice/${item._id}?action=download`)
+                                                }
                                                 className="h-9 w-9 rounded-lg bg-green-100 text-green-600 hover:bg-green-600 hover:text-white duration-300 flex items-center justify-center"
                                             >
                                                 <FaDownload />
-                                            </button>
+                                            </button> */}
 
                                             {/* Print */}
 
-                                            <button
+                                            {/* <button
                                                 title="Print Invoice"
+                                                onClick={() =>
+                                                    navigate(`/view-invoice/${item._id}?action=print`)
+                                                }
                                                 className="h-9 w-9 rounded-lg bg-purple-100 text-purple-600 hover:bg-purple-600 hover:text-white duration-300 flex items-center justify-center"
                                             >
                                                 <FaPrint />
-                                            </button>
+                                            </button> */}
 
                                             {/* Delete */}
 
                                             <button
+                                                onClick={() => handleDelete(item._id)}
                                                 title="Delete Invoice"
                                                 className="h-9 w-9 rounded-lg bg-red-100 text-red-600 hover:bg-red-600 hover:text-white duration-300 flex items-center justify-center"
                                             >
@@ -376,49 +455,7 @@ function InvoiceHistory() {
                     </table>
 
                 </div>
-                {/* Bottom */}
 
-                <div className="flex flex-col lg:flex-row justify-between items-center px-6 py-5 bg-gray-50 border-t gap-4">
-
-                    <p className="text-gray-500 text-sm">
-                        Showing{" "}
-                        <span className="font-semibold">
-                            {filteredInvoices.length}
-                        </span>{" "}
-                        of{" "}
-                        <span className="font-semibold">
-                            {invoices.length}
-                        </span>{" "}
-                        Invoices
-                    </p>
-
-                    {/* Pagination */}
-
-                    <div className="flex gap-2">
-
-                        <button className="px-4 py-2 rounded-lg border hover:bg-indigo-600 hover:text-white duration-300">
-                            Previous
-                        </button>
-
-                        <button className="h-10 w-10 rounded-lg bg-indigo-600 text-white">
-                            1
-                        </button>
-
-                        <button className="h-10 w-10 rounded-lg border hover:bg-indigo-600 hover:text-white duration-300">
-                            2
-                        </button>
-
-                        <button className="h-10 w-10 rounded-lg border hover:bg-indigo-600 hover:text-white duration-300">
-                            3
-                        </button>
-
-                        <button className="px-4 py-2 rounded-lg border hover:bg-indigo-600 hover:text-white duration-300">
-                            Next
-                        </button>
-
-                    </div>
-
-                </div>
 
             </div>
 

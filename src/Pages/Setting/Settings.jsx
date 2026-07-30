@@ -12,41 +12,60 @@ import {
     FaSave,
     FaImage,
 } from "react-icons/fa";
+import axios from "axios";
+import { Baseurl } from "../../API/Baseurl";
+import { toast } from "react-toastify";
+
 
 function Settings() {
 
     const [settings, setSettings] = useState({
-
-        companyName: "ABC Technologies Pvt Ltd",
-        email: "info@abctech.com",
-        phone: "+91 9876543210",
-        website: "www.abctechnologies.com",
-        address: "Noida, Uttar Pradesh",
-        gst: "09ABCDE1234F1Z5",
-
+        companyName: "",
+        email: "",
+        phone: "",
+        website: "",
+        address: "",
+        gstNumber: "",
         invoicePrefix: "INV-",
-        nextInvoice: "1001",
-
-        bankName: "HDFC Bank",
-        accountHolder: "ABC Technologies Pvt Ltd",
-        accountNumber: "123456789012",
-        ifsc: "HDFC0001234",
-        upi: "abctech@hdfc",
-
-        logo: "",
-
+        currency: "INR",
+        gstPercentage: 18,
+        footerText: "",
+        logo: null,
     });
-    useEffect(() => {
+    const getSettings = async () => {
 
-        const data = JSON.parse(
-            localStorage.getItem("companySettings")
-        );
+        try {
 
-        if (data) {
+            const response = await axios.get(
 
-            setSettings(data);
+                `${Baseurl}/settings`
+
+            );
+
+            if (response.data.success) {
+
+                setSettings(response.data.data);
+
+            }
 
         }
+
+        catch (error) {
+
+            if (error.response?.status === 404) {
+                console.log("No settings found");
+                return;
+            }
+
+            console.log(error);
+
+        }
+
+    };
+
+    useEffect(() => {
+
+        getSettings();
 
     }, []);
 
@@ -59,15 +78,47 @@ function Settings() {
         });
 
     };
-      const handleSave = () => {
+    const handleSave = async () => {
+        try {
 
-        localStorage.setItem(
-            "companySettings",
-            JSON.stringify(settings)
-        );
+            const formData = new FormData();
 
-        alert("Settings Saved Successfully");
+            formData.append("companyName", settings.companyName);
+            formData.append("email", settings.email);
+            formData.append("phone", settings.phone);
+            formData.append("website", settings.website);
+            formData.append("address", settings.address);
+            formData.append("gstNumber", settings.gstNumber);
+            formData.append("invoicePrefix", settings.invoicePrefix);
+            formData.append("currency", settings.currency);
+            formData.append("gstPercentage", settings.gstPercentage);
+            formData.append("footerText", settings.footerText);
 
+            if (settings.logo instanceof File) {
+                formData.append("logo", settings.logo);
+            }
+
+            const response = await axios.post(
+                `${Baseurl}/settings`,
+                formData,
+                {
+                    headers: {
+                        "Content-Type": "multipart/form-data",
+                    },
+                }
+            );
+
+            toast.success(response.data.message);
+
+            getSettings();
+
+        } catch (error) {
+
+            console.log(error);
+
+            toast.error(error.response?.data?.message || "Something went wrong");
+
+        }
     };
 
     return (
@@ -92,7 +143,7 @@ function Settings() {
 
                     </div>
 
-                    <button className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-cyan-500 text-white px-6 py-3 rounded-xl shadow-lg hover:scale-105 duration-300">
+                    <button onClick={handleSave} className="flex items-center gap-2 bg-gradient-to-r from-indigo-600 to-cyan-500 text-white px-6 py-3 rounded-xl shadow-lg hover:scale-105 duration-300">
 
                         <FaSave />
 
@@ -227,8 +278,8 @@ function Settings() {
 
                                         <input
                                             type="text"
-                                            name="gst"
-                                            value={settings.gst}
+                                            name="gstNumber"
+                                            value={settings.gstNumber}
                                             onChange={handleChange}
                                             className="w-full border rounded-xl pl-11 py-3 outline-none focus:border-indigo-500"
                                         />
@@ -283,6 +334,16 @@ function Settings() {
 
                                 <input
                                     type="file"
+                                    accept="image/*"
+                                    onChange={(e) =>
+                                        setSettings({
+
+                                            ...settings,
+
+                                            logo: e.target.files[0],
+
+                                        })
+                                    }
                                     className="border rounded-xl p-3 bg-white"
                                 />
 
@@ -343,7 +404,7 @@ function Settings() {
 
                         {/* Bank Details */}
 
-                        <div className="bg-white rounded-3xl shadow-lg p-7">
+                        {/* <div className="bg-white rounded-3xl shadow-lg p-7">
 
                             <h2 className="text-xl font-bold mb-6">
                                 Bank Details
@@ -445,7 +506,7 @@ function Settings() {
 
                             </div>
 
-                        </div>
+                        </div> */}
 
                     </div>
 
@@ -462,10 +523,30 @@ function Settings() {
                             <div className="space-y-5">
 
                                 <div className="flex justify-center">
+                                    {/* <div className="w-24 h-24 rounded-full bg-indigo-100 flex items-center justify-center overflow-hidden">
 
-                                    <div className="w-24 h-24 rounded-full bg-indigo-100 flex items-center justify-center">
+                                        {settings.logo ? (
+                                            <img src={settings.logo} className="h-7" />
+                                        ) : (
+                                            <FaBuilding className="text-5xl text-indigo-600" />
+                                        )}
 
-                                        <FaBuilding className="text-5xl text-indigo-600" />
+                                    </div> */}
+                                    <div className="w-24 h-24 rounded-full bg-indigo-100 flex items-center justify-center overflow-hidden">
+
+                                        {settings.logo ? (
+                                            <img
+                                                src={
+                                                    settings.logo instanceof File
+                                                        ? URL.createObjectURL(settings.logo)
+                                                        : settings.logo
+                                                }
+                                                alt="Company Logo"
+                                                className="h-7"
+                                            />
+                                        ) : (
+                                            <FaBuilding className="text-5xl text-indigo-600" />
+                                        )}
 
                                     </div>
 
@@ -501,7 +582,7 @@ function Settings() {
 
                                     <div className="flex justify-between">
                                         <span>GST</span>
-                                        <span>{settings.gst}</span>
+                                        <span>{settings.gstNumber}</span>
                                     </div>
 
                                     <div className="flex justify-between">
@@ -517,7 +598,7 @@ function Settings() {
                                         </span>
                                     </div>
 
-                                    <div className="flex justify-between">
+                                    {/* <div className="flex justify-between">
                                         <span>Bank</span>
                                         <span>{settings.bankName}</span>
                                     </div>
@@ -525,7 +606,7 @@ function Settings() {
                                     <div className="flex justify-between">
                                         <span>UPI</span>
                                         <span>{settings.upi}</span>
-                                    </div>
+                                    </div> */}
 
                                 </div>
 
