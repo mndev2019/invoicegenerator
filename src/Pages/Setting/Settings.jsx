@@ -26,6 +26,10 @@ function Settings() {
         website: "",
         address: "",
         gstNumber: "",
+        bankName: "",
+        accountNumber: "",
+        ifscCode: "",
+        companyPan: "",
         invoicePrefix: "INV-",
         currency: "INR",
         gstPercentage: 18,
@@ -89,6 +93,10 @@ function Settings() {
             formData.append("website", settings.website);
             formData.append("address", settings.address);
             formData.append("gstNumber", settings.gstNumber);
+            formData.append("bankName", settings.bankName);
+            formData.append("accountNumber", settings.accountNumber);
+            formData.append("ifscCode", settings.ifscCode);
+            formData.append("companyPan", settings.companyPan);
             formData.append("invoicePrefix", settings.invoicePrefix);
             formData.append("currency", settings.currency);
             formData.append("gstPercentage", settings.gstPercentage);
@@ -404,7 +412,7 @@ function Settings() {
 
                         {/* Bank Details */}
 
-                        {/* <div className="bg-white rounded-3xl shadow-lg p-7">
+                        <div className="bg-white rounded-3xl shadow-lg p-7">
 
                             <h2 className="text-xl font-bold mb-6">
                                 Bank Details
@@ -427,6 +435,7 @@ function Settings() {
                                             name="bankName"
                                             value={settings.bankName}
                                             onChange={handleChange}
+                                            placeholder="Enter bank name"
                                             className="w-full border rounded-xl pl-11 py-3 outline-none focus:border-indigo-500"
                                         />
 
@@ -434,21 +443,7 @@ function Settings() {
 
                                 </div>
 
-                                <div>
 
-                                    <label className="font-medium block mb-2">
-                                        Account Holder
-                                    </label>
-
-                                    <input
-                                        type="text"
-                                        name="accountHolder"
-                                        value={settings.accountHolder}
-                                        onChange={handleChange}
-                                        className="w-full border rounded-xl px-4 py-3 outline-none focus:border-indigo-500"
-                                    />
-
-                                </div>
 
                                 <div>
 
@@ -461,6 +456,7 @@ function Settings() {
                                         name="accountNumber"
                                         value={settings.accountNumber}
                                         onChange={handleChange}
+                                        placeholder="Enter account number"
                                         className="w-full border rounded-xl px-4 py-3 outline-none focus:border-indigo-500"
                                     />
 
@@ -474,39 +470,34 @@ function Settings() {
 
                                     <input
                                         type="text"
-                                        name="ifsc"
-                                        value={settings.ifsc}
+                                        name="ifscCode"
+                                        value={settings.ifscCode}
                                         onChange={handleChange}
+                                        placeholder="Enter IFSC code"
                                         className="w-full border rounded-xl px-4 py-3 outline-none focus:border-indigo-500"
                                     />
 
                                 </div>
-
-                                <div className="md:col-span-2">
-
+                                <div>
                                     <label className="font-medium block mb-2">
-                                        UPI ID
+                                        Company PAN
                                     </label>
 
-                                    <div className="relative">
-
-                                        <FaMoneyCheckAlt className="absolute left-4 top-4 text-indigo-600" />
-
-                                        <input
-                                            type="text"
-                                            name="upi"
-                                            value={settings.upi}
-                                            onChange={handleChange}
-                                            className="w-full border rounded-xl pl-11 py-3 outline-none focus:border-indigo-500"
-                                        />
-
-                                    </div>
-
+                                    <input
+                                        type="text"
+                                        name="companyPan"
+                                        value={settings.companyPan}
+                                        onChange={handleChange}
+                                        placeholder="Enter company PAN"
+                                        className="w-full border rounded-xl px-4 py-3 outline-none focus:border-indigo-500 uppercase"
+                                    />
                                 </div>
+
+
 
                             </div>
 
-                        </div> */}
+                        </div>
 
                     </div>
 
@@ -598,15 +589,23 @@ function Settings() {
                                         </span>
                                     </div>
 
-                                    {/* <div className="flex justify-between">
+                                    <div className="flex justify-between">
                                         <span>Bank</span>
                                         <span>{settings.bankName}</span>
                                     </div>
-
                                     <div className="flex justify-between">
-                                        <span>UPI</span>
-                                        <span>{settings.upi}</span>
-                                    </div> */}
+                                        <span>Account Number</span>
+                                        <span>{settings.accountNumber}</span>
+                                    </div>
+                                     <div className="flex justify-between">
+                                        <span>IFSC Code</span>
+                                        <span>{settings.ifscCode}</span>
+                                    </div>
+                                     <div className="flex justify-between">
+                                        <span>Company PAN</span>
+                                        <span>{settings.companyPan}</span>
+                                    </div>
+                                  
 
                                 </div>
 

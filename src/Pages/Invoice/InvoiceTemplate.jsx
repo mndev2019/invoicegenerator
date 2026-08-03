@@ -5,6 +5,7 @@ import {
   FaEnvelope,
   FaMapMarkerAlt,
 } from "react-icons/fa";
+import { MdReceiptLong } from "react-icons/md";
 
 const InvoiceTemplate = forwardRef(
   ({ company, customer, invoice, totals, generatedInvoiceNo }, ref) => {
@@ -24,7 +25,7 @@ const InvoiceTemplate = forwardRef(
 
           {/* ================= Header ================= */}
 
-          <div className="bg-[#173A8F] text-white px-10 py-8 flex justify-between">
+          <div className="bg-gray-200 text-white px-10 py-8 flex justify-between">
 
             <div>
               <h1 className="text-5xl font-light tracking-wide">
@@ -38,23 +39,23 @@ const InvoiceTemplate = forwardRef(
 
             <div className="text-right">
 
-              <h2 className="text-2xl font-bold">
+              <h2 className="text-2xl font-bold text-[#173A8F]">
                 {company?.companyName}
               </h2>
-              <p className="text-sm">
+              <p className="text-sm text-[#173A8F]">
                 {company?.email}
               </p>
 
-              <p className="text-sm">
+              <p className="text-sm text-[#173A8F]">
                 {company?.phone}
               </p>
-              <p className="text-sm">
+              <p className="text-sm text-[#173A8F]">
                 {company?.website}
               </p>
-              <p className="text-sm">
+              <p className="text-sm text-[#173A8F]">
                 {company?.gstNumber}
               </p>
-              <p className="text-sm mt-2">
+              <p className="text-sm mt-2 text-[#173A8F]">
                 {company?.address}
               </p>
 
@@ -105,6 +106,10 @@ const InvoiceTemplate = forwardRef(
                 <p className="flex items-center gap-2">
                   <FaMapMarkerAlt />
                   {customer.address}
+                </p>
+                <p className="flex items-center gap-2">
+                  <MdReceiptLong />
+                  {customer.gstNumber}
                 </p>
 
               </div>
@@ -321,6 +326,47 @@ const InvoiceTemplate = forwardRef(
                 </tbody>
 
               </table>
+
+            </div>
+
+          </div>
+          {/* ================= Bank Details ================= */}
+
+          <div className="px-10 pb-8">
+
+            <div className="border border-slate-300 rounded-lg p-6 bg-slate-50">
+
+              <h2 className="text-xl font-bold text-[#173A8F] mb-4">
+                Bank Details
+              </h2>
+
+              <div className="grid grid-cols-2 gap-x-10 gap-y-3 text-gray-700">
+
+                <div className="flex justify-between">
+                  <span className="font-semibold">Bank Name:</span>
+                  <span>{company?.bankName || "-"}</span>
+                </div>
+
+                <div className="flex justify-between">
+                  <span className="font-semibold">Account Number:</span>
+                  <span>{company?.accountNumber || "-"}</span>
+                </div>
+
+
+
+                <div className="flex justify-between">
+                  <span className="font-semibold">IFSC Code:</span>
+                  <span>{company?.ifscCode || "-"}</span>
+                </div>
+
+                <div className="flex justify-between">
+                  <span className="font-semibold">Company PAN:</span>
+                  <span>{company?.companyPan || "-"}</span>
+                </div>
+
+
+
+              </div>
 
             </div>
 
