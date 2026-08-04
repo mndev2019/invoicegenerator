@@ -367,7 +367,9 @@ function AddUser() {
                                                 <option>Business Starter</option>
                                                 <option>Business Standard</option>
                                                 <option>Business Plus</option>
-                                                <option>Enterprise</option>
+                                                <option>Enterprise Starter</option>
+                                                 <option>Enterprise Standard</option>
+                                                  <option>Enterprise Plus</option>
                                             </select>
 
                                         </div>
